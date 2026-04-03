@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Users - LoThone{% endblock %}
+{% block page_title %}User Management{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>All Users</h3>
+        <a href="{{ url_for('register') }}" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add User
+        </a>
+    </div>
+    <div class="card-body">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="hide-mobile">ID</th>
+                        <th>Username</th>
+                        <th class="hide-mobile">Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th class="hide-mobile">Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td class="hide-mobile">{{ user.id }}</td>
+                        <td>{{ user.username }}</td>
+                        <td class="hide-mobile">{{ user.email or '-' }}</td>
+                        <td>
+                            <span class="badge" style="background: {% if user.is_admin %}#e8f0fe{% else %}var(--gray-100){% endif %}; color: {% if user.is_admin %}var(--primary){% else %}var(--gray-700){% endif %};">
+                                {{ 'Admin' if user.is_admin else 'User' }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge badge-{% if user.is_active %}income{% else %}expense{% endif %}">
+                                {{ 'Active' if user.is_active else 'Inactive' }}
+                            </span>
+                        </td>
+                        <td>{{ user.created_at }}</td>
+                        <td class="actions-cell">
+                            <a href="{{ url_for('edit_user', id=user.id) }}" class="action-btn">Edit</a>
+                            {% if user.id != current_user_id %}
+                            <form method="POST" action="{{ url_for('delete_user', id=user.id) }}" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="button" class="action-btn delete" onclick="confirmDelete(this.closest('form'), 'Delete user &quot;{{ user.username }}&quot;?')">Delete</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

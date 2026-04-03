@@ -1,0 +1,30 @@
+# Environment
+.env
+*.env
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Deploy
+LoThone_deploy.zip
+*.zip
+
+# IDE
+.vscode/
+.idea/

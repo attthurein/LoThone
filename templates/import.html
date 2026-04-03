@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Import Data - LoThone{% endblock %}
+{% block page_title %}Import Data{% endblock %}
+{% block topbar_actions %}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>Import Transactions</h3>
+        <a href="{{ url_for('transactions') }}" class="btn btn-outline">Back to Transactions</a>
+    </div>
+    <div class="card-body">
+
+        {% if validation_done %}
+        <!-- Validation Summary -->
+        <div style="margin-bottom:20px; padding:16px; background:{% if valid_count > 0 %}#f0fdf4{% else %}#fef2f2{% endif %}; border-radius:8px; border:1px solid {% if valid_count > 0 %}#bbf7d0{% else %}#fecaca{% endif %};">
+            <p style="margin:0 0 6px; font-weight:600; color:{% if valid_count > 0 %}var(--success){% else %}var(--danger){% endif %};">
+                ✓ {{ valid_count }} rows ready to import
+                {% if skipped_rows %} &nbsp;·&nbsp; <span style="color:var(--danger);">✗ {{ skipped_rows|length }} rows will be skipped</span>{% endif %}
+            </p>
+        </div>
+
+        {% if missing_categories %}
+        <div style="margin-bottom:16px; padding:14px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px;">
+            <p style="margin:0 0 12px; font-weight:600; color:#92400e;">⚠ Missing Categories — Create them below to include those rows</p>
+            <form method="post" action="{{ url_for('create_import_categories') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    {% for cat in missing_categories %}
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <span style="min-width:180px; font-size:0.9rem; color:#78350f;">{{ cat }}</span>
+                        <select name="type_{{ cat }}" required style="padding:4px 10px; border-radius:6px; border:1px solid #fde68a; background:#fff; font-size:0.875rem;">
+                            <option value="">Select type...</option>
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+                        <input type="hidden" name="cat_name" value="{{ cat }}">
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn btn-primary" style="margin-top:12px;">Create Categories & Re-validate</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if skipped_rows %}
+        <details style="margin-bottom:16px;" open>
+            <summary style="cursor:pointer; font-size:0.875rem; color:var(--gray-600); padding:8px 0;">
+                Row Preview ({{ skipped_rows|length }} total)
+            </summary>
+            <div class="table-container" style="margin-top:8px;">
+                <table>
+                    <thead>
+                        <tr><th>Row</th><th>Description</th><th>Status</th><th>Reason</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for s in skipped_rows %}
+                        <tr>
+                            <td>{{ s.row }}</td>
+                            <td><small>{{ s.data }}</small></td>
+                            <td>
+                                {% if s.status == 'pass' %}
+                                <span style="color:var(--success); font-weight:600;">✓ Pass</span>
+                                {% else %}
+                                <span style="color:var(--danger); font-weight:600;">✗ Skip</span>
+                                {% endif %}
+                            </td>
+                            <td><small style="color:{% if s.status == 'pass' %}var(--gray-500){% else %}var(--danger){% endif %};">{{ s.reason or '—' }}</small></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </details>
+        {% endif %}
+
+        {% if valid_count > 0 %}
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="confirm_import" value="1">
+            <div class="form-actions">
+                <button type="submit" class="btn btn-success">✓ Confirm Import ({{ valid_count }} rows)</button>
+                <a href="{{ url_for('settings', tab='general') }}#import-section" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+        {% else %}
+        <a href="{{ url_for('import_data') }}" class="btn btn-outline">← Try Again</a>
+        {% endif %}
+
+        {% else %}
+        <!-- Upload Form -->
+        <div id="csv-tab" class="tab-content">
+            <form method="post" enctype="multipart/form-data">
+                {{ form.hidden_tag() }}
+                <input type="hidden" name="import_type" value="csv">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="file">CSV File *</label>
+                        <input type="file" id="file" name="file" accept=".csv" required>
+                        <small style="color: var(--gray-500);">Format: date, description, amount, category, currency, exchange_rate, notes</small>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-success">Validate & Preview</button>
+                    <a href="{{ url_for('download_csv_template') }}" class="btn btn-outline">⬇ Download CSV Template</a>
+                </div>
+            </form>
+
+            <div class="sample-format">
+                <h4>CSV Format Example:</h4>
+                <pre>date,description,amount,category,currency,exchange_rate,notes
+2026-01-01,Revenue 1,100000,Revenue 1,MMK,1,January sales
+2026-01-05,Salary,50000,Salary,MMK,1,Staff payment
+2026-01-10,Coding Tools,73000,Coding Tools,MMK,1,Subscription</pre>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<style>
+.sample-format { margin-top: 24px; padding: 16px; background: var(--gray-100); border-radius: 8px; }
+.sample-format h4 { margin-bottom: 12px; color: var(--gray-700); }
+.sample-format pre { background: var(--dark); color: #98f989; padding: 16px; border-radius: 6px; overflow-x: auto; }
+</style>
+{% endblock %}

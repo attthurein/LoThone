@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Add User - LoThone{% endblock %}
+{% block page_title %}Add User{% endblock %}
+{% block topbar_actions %}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>Add New User</h3>
+        <a href="{{ url_for('settings', tab='users') }}" class="btn btn-outline">Back to Users</a>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('register') }}">
+            {{ form.hidden_tag() }}
+            <div class="form-grid">
+                <div class="form-group">
+                    {{ form.username.label }}
+                    {{ form.username(class="form-control") }}
+                    {% if form.username.errors %}<span class="error">{{ form.username.errors[0] }}</span>{% endif %}
+                </div>
+                <div class="form-group">
+                    {{ form.email.label }}
+                    {{ form.email(class="form-control") }}
+                    {% if form.email.errors %}<span class="error">{{ form.email.errors[0] }}</span>{% endif %}
+                </div>
+                <div class="form-group">
+                    {{ form.password.label }}
+                    {{ form.password(class="form-control") }}
+                    {% if form.password.errors %}<span class="error">{{ form.password.errors[0] }}</span>{% endif %}
+                </div>
+                <div class="form-group">
+                    {{ form.confirm_password.label }}
+                    {{ form.confirm_password(class="form-control") }}
+                    {% if form.confirm_password.errors %}<span class="error">{{ form.confirm_password.errors[0] }}</span>{% endif %}
+                </div>
+                <div class="form-group">
+                    {{ form.is_active.label }}
+                    {{ form.is_active(class="form-control") }}
+                </div>
+                <div class="form-group">
+                    {{ form.is_admin.label }}
+                    {{ form.is_admin(class="form-control") }}
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Create User</button>
+                <a href="{{ url_for('settings', tab='users') }}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

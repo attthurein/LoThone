@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - LoThone{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="stat-cards">
+    <div class="stat-card income">
+        <div class="stat-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        </div>
+        <div class="stat-info">
+            <h3>Total Income</h3>
+            <p class="amount">{{ "{:,.0f}".format(total_income) }} {{ base_currency }}</p>
+        </div>
+    </div>
+    <div class="stat-card expense">
+        <div class="stat-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+        </div>
+        <div class="stat-info">
+            <h3>Total Expenses</h3>
+            <p class="amount">{{ "{:,.0f}".format(total_expense) }} {{ base_currency }}</p>
+        </div>
+    </div>
+    <div class="stat-card {% if gross_profit >= 0 %}profit{% else %}loss{% endif %}">
+        <div class="stat-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div class="stat-info">
+            <h3>Net Profit / Loss</h3>
+            <p class="amount">{{ "{:,.0f}".format(gross_profit) }} {{ base_currency }}</p>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3>Recent Transactions</h3>
+        </div>
+        <div class="card-body">
+            {% if recent_transactions %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th class="hide-mobile">Category</th>
+                            <th style="text-align: right;">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in recent_transactions %}
+                        <tr>
+                            <td>{{ t.date | format_date }}</td>
+                            <td>{{ t.description }}</td>
+                            <td class="hide-mobile"><span class="badge badge-{{ t.type }}">{{ t.category_name }}</span></td>
+                            <td style="text-align: right;" class="amount-{{ t.type }}">{{ "{:,.0f}".format(t.base_amount or t.amount) }} {{ base_currency }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+                    <rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/>
+                    <line x1="9" y1="16" x2="13" y2="16"/>
+                </svg>
+                <p>No transactions yet</p>
+                <a href="{{ url_for('add_transaction') }}" class="btn btn-primary">Add First Transaction</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>Monthly Overview</h3>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-primary" id="tabOverview" onclick="switchTab('overview')" style="font-size:0.8rem; padding:6px 14px;">Income vs Expense</button>
+                <button class="btn btn-outline" id="tabExpense" onclick="switchTab('expense')" style="font-size:0.8rem; padding:6px 14px;">Expense by Category</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="chart-wrapper">
+                <canvas id="monthlyChart" height="200"></canvas>
+                <canvas id="expenseCatChart" height="200" style="display:none;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>Yearly Summary</h3>
+    </div>
+    <div class="card-body">
+        {% if yearly_data %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th style="text-align: right;">Income</th>
+                        <th style="text-align: right;">Expense</th>
+                        <th style="text-align: right;">Net</th>
+                        <th style="text-align: right;" class="hide-mobile">Margin</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for y in yearly_data %}
+                    {% set net = y.income - y.expense %}
+                    {% set margin = ((net / y.income) * 100) if y.income > 0 else 0 %}
+                    <tr>
+                        <td><strong>{{ y.year }}</strong></td>
+                        <td style="text-align: right;" class="amount-income">{{ "{:,.0f}".format(y.income) }}</td>
+                        <td style="text-align: right;" class="amount-expense">{{ "{:,.0f}".format(y.expense) }}</td>
+                        <td style="text-align: right;" class="amount-{% if net >= 0 %}income{% else %}expense{% endif %}">{{ "{:,.0f}".format(net) }}</td>
+                        <td style="text-align: right;" class="hide-mobile">
+                            <span class="badge badge-{% if margin >= 0 %}income{% else %}expense{% endif %}">
+                                {{ "{:.1f}".format(margin) }}%
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><p>No yearly data available</p></div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>Monthly Summary</h3>
+    </div>
+    <div class="card-body">
+        {% if monthly_data %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th style="text-align: right;">Income</th>
+                        <th style="text-align: right;">Expense</th>
+                        <th style="text-align: right;">Net</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in monthly_data %}
+                    {% set net = m.income - m.expense %}
+                    <tr>
+                        <td>{{ m.month }}</td>
+                        <td style="text-align: right;" class="amount-income">{{ "{:,.0f}".format(m.income) }}</td>
+                        <td style="text-align: right;" class="amount-expense">{{ "{:,.0f}".format(m.expense) }}</td>
+                        <td style="text-align: right;" class="amount-{% if net >= 0 %}income{% else %}expense{% endif %}">{{ "{:,.0f}".format(net) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><p>No monthly data available</p></div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>Category Breakdown</h3>
+    </div>
+    <div class="card-body">
+        {% if category_summary %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Type</th>
+                        <th style="text-align: right;">Total ({{ base_currency }})</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cat in category_summary %}
+                    <tr>
+                        <td>{{ cat.name }}</td>
+                        <td><span class="badge badge-{{ cat.type }}">{{ cat.type }}</span></td>
+                        <td style="text-align: right;" class="amount-{{ cat.type }}">{{ "{:,.0f}".format(cat.total) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><p>No category data available</p></div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='chart.umd.min.js') }}"></script>
+<script>
+const chartData = {{ chart_data | tojson }};
+const expenseChart = {{ expense_chart | tojson }};
+
+// Palette for expense categories
+const COLORS = [
+    'rgba(217,48,37,0.8)','rgba(249,171,0,0.8)','rgba(26,115,232,0.8)',
+    'rgba(13,159,76,0.8)','rgba(142,36,170,0.8)','rgba(0,172,193,0.8)',
+    'rgba(255,112,67,0.8)','rgba(84,110,122,0.8)','rgba(233,30,99,0.8)',
+    'rgba(63,81,181,0.8)'
+];
+
+// Chart 1 — Income vs Expense
+const ctx1 = document.getElementById('monthlyChart');
+const chart1 = ctx1 ? new Chart(ctx1, {
+    type: 'bar',
+    data: {
+        labels: chartData.labels,
+        datasets: [
+            { label: 'Income',  data: chartData.income,  backgroundColor: 'rgba(13,159,76,0.8)',  borderRadius: 4 },
+            { label: 'Expense', data: chartData.expense, backgroundColor: 'rgba(217,48,37,0.8)', borderRadius: 4 }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: 'bottom' } },
+        scales: { y: { beginAtZero: true } }
+    }
+}) : null;
+
+// Chart 2 — Expense by Category (stacked)
+const ctx2 = document.getElementById('expenseCatChart');
+const chart2 = ctx2 && expenseChart.categories.length ? new Chart(ctx2, {
+    type: 'bar',
+    data: {
+        labels: expenseChart.months,
+        datasets: expenseChart.categories.map(function(cat, i) {
+            return {
+                label: cat,
+                data: expenseChart.data[cat],
+                backgroundColor: COLORS[i % COLORS.length],
+                borderRadius: 2
+            };
+        })
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: 'bottom' } },
+        scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true }
+        }
+    }
+}) : null;
+
+function switchTab(tab) {
+    const isOverview = tab === 'overview';
+    document.getElementById('monthlyChart').style.display    = isOverview ? 'block' : 'none';
+    document.getElementById('expenseCatChart').style.display = isOverview ? 'none'  : 'block';
+    document.getElementById('tabOverview').className = isOverview ? 'btn btn-primary' : 'btn btn-outline';
+    document.getElementById('tabExpense').className  = isOverview ? 'btn btn-outline' : 'btn btn-primary';
+    // fix chart sizing after show
+    if (isOverview && chart1) chart1.resize();
+    if (!isOverview && chart2) chart2.resize();
+}
+
+// style fix for tab buttons
+document.querySelectorAll('#tabOverview, #tabExpense').forEach(function(b) {
+    b.style.fontSize = '0.8rem';
+    b.style.padding  = '6px 14px';
+});
+</script>
+{% endblock %}

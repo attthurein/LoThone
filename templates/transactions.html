@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions - LoThone{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>Filter & Search</h3>
+    </div>
+    <div class="card-body">
+        <form method="get" class="filter-bar">
+            <div class="form-group">
+                <select name="type" onchange="this.form.submit()">
+                    <option value="">All Types</option>
+                    <option value="income" {% if filter_type == 'income' %}selected{% endif %}>Income</option>
+                    <option value="expense" {% if filter_type == 'expense' %}selected{% endif %}>Expense</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <select name="category" onchange="this.form.submit()">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if filter_category|int == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <input type="month" name="month" value="{{ filter_month }}" onchange="this.form.submit()">
+            </div>
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a href="{{ url_for('transactions') }}" class="btn btn-outline">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>All Transactions</h3>
+        <a href="{{ url_for('add_transaction') }}" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add Transaction
+        </a>
+    </div>
+    <div class="card-body">
+        {% if transactions %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th class="hide-mobile">Category</th>
+                        <th class="hide-mobile">Currency</th>
+                        <th style="text-align: right;" class="hide-mobile">Amount</th>
+                        <th style="text-align: right;">Base Amount</th>
+                        <th style="width: 120px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions %}
+                    <tr>
+                        <td>{{ t.date | format_date }}</td>
+                        <td>
+                            {{ t.description }}{% if t.notes %} <small class="text-muted">- {{ t.notes }}</small>{% endif %}
+                            <div class="mobile-only"><span class="badge badge-{{ t.type }}" style="margin-top:4px;">{{ t.category_name }}</span></div>
+                        </td>
+                        <td class="hide-mobile"><span class="badge badge-{{ t.type }}">{{ t.category_name }}</span></td>
+                        <td class="hide-mobile">{{ t.currency_code }}</td>
+                        <td style="text-align: right;" class="amount-{{ t.type }} hide-mobile">{{ "{:,.2f}".format(t.amount) }}</td>
+                        <td style="text-align: right;" class="amount-{{ t.type }}">{{ "{:,.2f}".format(t.base_amount or t.amount) }}</td>
+                        <td class="actions-cell">
+                            <a href="{{ url_for('edit_transaction', id=t.id) }}" class="action-btn">Edit</a>
+                            <button type="button" class="action-btn copy-btn"
+                                onclick="openCopyModal({{ t.id }}, '{{ t.description|e }}', '{{ t.date }}')">Copy</button>
+                            <form method="post" action="{{ url_for('delete_transaction', id=t.id) }}" style="display: inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="button" class="action-btn delete" onclick="confirmDelete(this.closest('form'), 'Delete transaction &quot;{{ t.description }}&quot;?')">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagination.total_pages > 1 %}
+        <div class="pagination">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('transactions', page=pagination.page-1, type=filter_type, category=filter_category, month=filter_month) }}" class="btn btn-secondary">Previous</a>
+            {% endif %}
+            <span>Page {{ pagination.page }} of {{ pagination.total_pages }}</span>
+            <span>({{ pagination.total }} total)</span>
+            {% if pagination.has_next %}
+            <a href="{{ url_for('transactions', page=pagination.page+1, type=filter_type, category=filter_category, month=filter_month) }}" class="btn btn-secondary">Next</a>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+                <rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/>
+                <line x1="9" y1="16" x2="13" y2="16"/>
+            </svg>
+            <p>No transactions found</p>
+            <a href="{{ url_for('add_transaction') }}" class="btn btn-primary">Add Transaction</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Copy Transaction Modal -->
+<div id="copyModal" style="display:none; position:fixed; inset:0; z-index:9999; align-items:center; justify-content:center;">
+    <div style="position:absolute; inset:0; background:rgba(0,0,0,0.45); backdrop-filter:blur(2px);" onclick="closeCopyModal()"></div>
+    <div style="position:relative; background:white; border-radius:16px; padding:32px; width:100%; max-width:420px; box-shadow:0 20px 60px rgba(0,0,0,0.3); margin:16px;">
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:20px;">
+            <div style="width:48px; height:48px; border-radius:50%; background:#e8f0fe; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+            </div>
+            <div>
+                <h3 style="font-size:1.1rem; font-weight:600; color:#202124; margin:0;">Copy Transaction</h3>
+                <p id="copyModalDesc" style="color:#5f6368; font-size:0.875rem; margin:4px 0 0;"></p>
+            </div>
+        </div>
+
+        <div style="background:#f1f3f4; border-radius:8px; padding:14px; margin-bottom:20px; font-size:0.8rem; color:#5f6368;">
+            <strong style="color:#202124;">Data to be copied:</strong>
+            <ul style="margin:6px 0 0 16px; line-height:1.8;">
+                <li>Description</li>
+                <li>Category</li>
+                <li>Currency &amp; Amount</li>
+                <li>Exchange Rate</li>
+                <li>Notes</li>
+            </ul>
+            <div style="margin-top:8px; color:#d93025; font-size:0.78rem;">* Only the date needs to be entered manually</div>
+        </div>
+
+        <form id="copyForm" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group" style="margin-bottom:0;">
+                <label for="copyDate">New Date <span style="color:#d93025;">*</span></label>
+                <input type="date" id="copyDate" name="new_date" class="form-control" required>
+            </div>
+            <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:24px;">
+                <button type="button" onclick="closeCopyModal()" style="padding:10px 24px; border:1px solid #dadce0; border-radius:8px; background:white; color:#5f6368; font-weight:500; cursor:pointer; font-size:0.9rem;">Cancel</button>
+                <button type="submit" style="padding:10px 24px; border:none; border-radius:8px; background:#1a73e8; color:white; font-weight:600; cursor:pointer; font-size:0.9rem;">Copy</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openCopyModal(id, description, originalDate) {
+    document.getElementById('copyModalDesc').textContent = '"' + description + '"';
+    document.getElementById('copyForm').action = '/copy/' + id;
+    document.getElementById('copyDate').value = new Date().toISOString().split('T')[0];
+    const modal = document.getElementById('copyModal');
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    setTimeout(function() { document.getElementById('copyDate').focus(); }, 100);
+}
+
+function closeCopyModal() {
+    document.getElementById('copyModal').style.display = 'none';
+    document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeCopyModal();
+});
+</script>
+{% endblock %}

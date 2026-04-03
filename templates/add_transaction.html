@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Add Transaction - LoThone{% endblock %}
+{% block page_title %}Add Transaction{% endblock %}
+{% block topbar_actions %}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3>New Transaction</h3>
+        <a href="{{ url_for('transactions') }}" class="btn btn-outline">Back to Transactions</a>
+    </div>
+    <div class="card-body">
+        <form method="post">
+            {{ form.hidden_tag() }}
+            <div class="form-grid">
+                <div class="form-group">
+                    {{ form.date.label }}
+                    {{ form.date(type="date", value=today) }}
+                    {% if form.date.errors %}<span class="error">{{ form.date.errors[0] }}</span>{% endif %}
+                </div>
+                <div class="form-group">
+                    {{ form.amount.label }}
+                    {{ form.amount(placeholder="0.00") }}
+                    {% if form.amount.errors %}<span class="error">{{ form.amount.errors[0] }}</span>{% endif %}
+                </div>
+                <div class="form-group full-width">
+                    {{ form.description.label }}
+                    {{ form.description(placeholder="Enter description") }}
+                    {% if form.description.errors %}<span class="error">{{ form.description.errors[0] }}</span>{% endif %}
+                </div>
+                <div class="form-group">
+                    {{ form.category_id.label }}
+                    {{ form.category_id() }}
+                    {% if form.category_id.errors %}<span class="error">{{ form.category_id.errors[0] }}</span>{% endif %}
+                </div>
+                <div class="form-group">
+                    {{ form.currency_code.label }}
+                    {{ form.currency_code(onchange="updateExchangeRate()") }}
+                    {% if form.currency_code.errors %}<span class="error">{{ form.currency_code.errors[0] }}</span>{% endif %}
+                </div>
+                <div class="form-group">
+                    {{ form.exchange_rate.label }}
+                    {{ form.exchange_rate() }}
+                    <small style="color: var(--gray-500);">Rate to {{ base_currency }} (auto-filled from settings)</small>
+                    {% if form.exchange_rate.errors %}<span class="error">{{ form.exchange_rate.errors[0] }}</span>{% endif %}
+                </div>
+                <div class="form-group full-width">
+                    {{ form.notes.label }}
+                    {{ form.notes(rows="3", placeholder="Optional notes") }}
+                    {% if form.notes.errors %}<span class="error">{{ form.notes.errors[0] }}</span>{% endif %}
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-success">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    Save Transaction
+                </button>
+                <a href="{{ url_for('transactions') }}" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const currencyDecimals = {};
+const baseCurrency = '{{ base_currency }}';
+
+fetch('/api/currency-decimals')
+    .then(r => r.json())
+    .then(data => Object.assign(currencyDecimals, data));
+
+function updateExchangeRate() {
+    const currency = document.getElementById('currency_code').value;
+    const rateInput = document.getElementById('exchange_rate');
+
+    if (currency === baseCurrency) {
+        rateInput.value = '1';
+        rateInput.setAttribute('readonly', true);
+    } else {
+        rateInput.setAttribute('readonly', true);
+        rateInput.value = 'Loading...';
+        fetch(`/api/exchange-rate?from=${currency}&to=${baseCurrency}`)
+            .then(r => r.json())
+            .then(data => {
+                rateInput.value = data.rate != 1 ? data.rate : '';
+                if (!data.rate || data.rate == 1) {
+                    rateInput.removeAttribute('readonly');
+                    rateInput.placeholder = 'Enter rate manually';
+                    rateInput.value = '';
+                }
+            });
+    }
+    updateAmountStep(currency);
+}
+
+function updateAmountStep(currency) {
+    const amountInput = document.getElementById('amount');
+    const decimals = currencyDecimals[currency] ?? 2;
+    amountInput.step = decimals === 0 ? '1' : (1 / Math.pow(10, decimals)).toFixed(decimals);
+    amountInput.placeholder = decimals === 0 ? '0' : '0.' + '0'.repeat(decimals);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const currency = document.getElementById('currency_code').value;
+    fetch('/api/currency-decimals')
+        .then(r => r.json())
+        .then(data => {
+            Object.assign(currencyDecimals, data);
+            updateAmountStep(currency);
+        });
+    // Auto-fill rate on load if not base currency
+    if (currency !== baseCurrency) updateExchangeRate();
+});
+</script>
+{% endblock %}

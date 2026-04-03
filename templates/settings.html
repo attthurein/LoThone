@@ -1,0 +1,721 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - LoThone{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block topbar_actions %}{% endblock %}
+
+{% block content %}
+
+<!-- Tab Navigation -->
+<div class="settings-tabs">
+    <a href="{{ url_for('settings', tab='currencies') }}"
+       class="settings-tab {% if active_tab == 'currencies' %}active{% endif %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        Currencies
+    </a>
+    <a href="{{ url_for('settings', tab='rates') }}"
+       class="settings-tab {% if active_tab == 'rates' %}active{% endif %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>
+        </svg>
+        Exchange Rates
+    </a>
+    <a href="{{ url_for('settings', tab='categories') }}"
+       class="settings-tab {% if active_tab == 'categories' %}active{% endif %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+        </svg>
+        Categories
+    </a>
+    {% if is_admin %}
+    <a href="{{ url_for('settings', tab='users') }}"
+       class="settings-tab {% if active_tab == 'users' %}active{% endif %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        Users
+    </a>
+    {% endif %}
+    <a href="{{ url_for('settings', tab='general') }}"
+       class="settings-tab {% if active_tab == 'general' %}active{% endif %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        General
+    </a>
+    <a href="{{ url_for('settings', tab='audit') }}"
+       class="settings-tab {% if active_tab == 'audit' %}active{% endif %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>
+        </svg>
+        Audit Log
+    </a>
+    {% if is_admin %}
+    <a href="{{ url_for('settings', tab='backup') }}"
+       class="settings-tab {% if active_tab == 'backup' %}active{% endif %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Backup
+    </a>
+    {% endif %}
+</div>
+
+<!-- ── TAB: Currencies ── -->
+{% if active_tab == 'currencies' %}
+<div class="card">
+    <div class="card-header">
+        <h3>Currencies</h3>
+        <button class="btn btn-primary" onclick="openModal('addCurrencyModal')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add Currency
+        </button>
+    </div>
+    <div class="card-body" style="padding:0;">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr><th>Code</th><th>Name</th><th>Symbol</th><th>Decimals</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for c in currencies %}
+                    <tr>
+                        <td><strong>{{ c.code }}</strong></td>
+                        <td>{{ c.name }}</td>
+                        <td>{{ c.symbol }}</td>
+                        <td>{{ c.decimal_places }}</td>
+                        <td>
+                            <a href="{{ url_for('toggle_currency', id=c.id) }}"
+                               class="badge badge-{% if c.is_active %}income{% else %}expense{% endif %}"
+                               style="text-decoration:none; cursor:pointer;">
+                                {{ 'Active' if c.is_active else 'Inactive' }}
+                            </a>
+                        </td>
+                        <td class="actions-cell">
+                            <a href="{{ url_for('edit_currency', id=c.id) }}" class="action-btn">Edit</a>
+                            <form method="POST" action="{{ url_for('delete_currency', id=c.id) }}" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="button" class="action-btn delete"
+                                    onclick="confirmDelete(this.closest('form'), 'Delete currency &quot;{{ c.code }}&quot;?')">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ── TAB: Exchange Rates ── -->
+{% elif active_tab == 'rates' %}
+<div class="card">
+    <div class="card-header">
+        <h3>Exchange Rates</h3>
+        <button class="btn btn-primary" onclick="openModal('addRateModal')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add Rate
+        </button>
+    </div>
+    <div class="card-body" style="padding:0;">
+        {% if exchange_rates %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr><th>From</th><th>To</th><th>Rate</th><th>Date</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for rate in exchange_rates %}
+                    <tr>
+                        <td><strong>{{ rate.from_currency }}</strong></td>
+                        <td><strong>{{ rate.to_currency }}</strong></td>
+                        <td class="rate-cell" data-rate="{{ rate.rate }}" data-currency="{{ rate.to_currency }}">{{ rate.rate }}</td>
+                        <td>{{ rate.effective_date }}</td>
+                        <td class="actions-cell">
+                            <button type="button" class="action-btn"
+                                onclick="openEditRate({{ rate.id }}, '{{ rate.from_currency }}', '{{ rate.to_currency }}', {{ rate.rate }}, '{{ rate.effective_date }}')">Edit</button>
+                            <form method="POST" action="{{ url_for('delete_exchange_rate', id=rate.id) }}" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="button" class="action-btn delete"
+                                    onclick="confirmDelete(this.closest('form'), 'Delete this exchange rate?')">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><p>No exchange rates added yet</p></div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ── TAB: Categories ── -->
+{% elif active_tab == 'categories' %}
+<div class="card">
+    <div class="card-header">
+        <h3>Categories ({{ categories|length }})</h3>
+        <button class="btn btn-primary" onclick="openModal('addCategoryModal')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add Category
+        </button>
+    </div>
+    <div class="card-body" style="padding:0;">
+        {% if categories %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr><th>Name</th><th>Type</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for cat in categories %}
+                    <tr>
+                        <td>{{ cat.name }}</td>
+                        <td><span class="badge badge-{{ cat.type }}">{{ cat.type }}</span></td>
+                        <td class="actions-cell">
+                            <a href="{{ url_for('edit_category', id=cat.id) }}" class="action-btn">Edit</a>
+                            <form method="post" action="{{ url_for('delete_category', id=cat.id) }}" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="button" class="action-btn delete"
+                                    onclick="confirmDelete(this.closest('form'), 'Delete category &quot;{{ cat.name }}&quot;?')">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><p>No categories yet</p></div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ── TAB: Users ── -->
+{% elif active_tab == 'users' and is_admin %}
+<div class="card">
+    <div class="card-header">
+        <h3>Users</h3>
+        <a href="{{ url_for('register') }}" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add User
+        </a>
+    </div>
+    <div class="card-body" style="padding:0;">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr><th>Username</th><th class="hide-mobile">Email</th><th>Role</th><th>Status</th><th class="hide-mobile">Created</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td><strong>{{ user.username }}</strong></td>
+                        <td class="hide-mobile">{{ user.email or '-' }}</td>
+                        <td>
+                            <span class="badge" style="background:{% if user.is_admin %}#e8f0fe{% else %}var(--gray-100){% endif %}; color:{% if user.is_admin %}var(--primary){% else %}var(--gray-700){% endif %};">
+                                {{ 'Admin' if user.is_admin else 'User' }}
+                            </span>
+                        </td>
+                        <td><span class="badge badge-{% if user.is_active %}income{% else %}expense{% endif %}">{{ 'Active' if user.is_active else 'Inactive' }}</span></td>
+                        <td class="hide-mobile"><small>{{ user.created_at }}</small></td>
+                        <td class="actions-cell">
+                            <a href="{{ url_for('edit_user', id=user.id) }}" class="action-btn">Edit</a>
+                            {% if user.id != current_user_id %}
+                            <form method="POST" action="{{ url_for('delete_user', id=user.id) }}" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="button" class="action-btn delete"
+                                    onclick="confirmDelete(this.closest('form'), 'Delete user &quot;{{ user.username }}&quot;?')">Delete</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ── TAB: General ── -->
+{% elif active_tab == 'general' %}
+<div class="card">
+    <div class="card-header"><h3>Base Currency</h3></div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('settings') }}" style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="update_base_currency" value="1">
+            <div class="form-group" style="margin-bottom:0; flex:1; min-width:200px;">
+                <label>Base Currency</label>
+                <select name="base_currency" class="form-control">
+                    {% for c in currencies %}
+                    <option value="{{ c.code }}" {% if c.code == base_currency %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Update</button>
+        </form>
+        <p style="margin-top:12px; color:var(--gray-500); font-size:0.875rem;">
+            All amounts will be converted to <strong>{{ base_currency }}</strong> for P&amp;L calculations.
+        </p>
+    </div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+    <div class="card-header"><h3>Date Format</h3></div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('settings') }}" style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="update_date_format" value="1">
+            <div class="form-group" style="margin-bottom:0; flex:1; min-width:200px;">
+                <label>Date Display Format</label>
+                <select name="date_format" class="form-control" id="date_format_select" onchange="toggleCustomFormat(this.value); updatePreview(this.value)">
+                    {% for fmt in date_formats %}
+                    <option value="{{ fmt }}" {% if fmt == date_format %}selected{% endif %}>{{ fmt }}</option>
+                    {% endfor %}
+                    <option value="custom" {% if date_format not in date_formats %}selected{% endif %}>Custom...</option>
+                </select>
+            </div>
+            <div class="form-group" id="custom_format_group" style="margin-bottom:0; flex:1; min-width:200px; {% if date_format in date_formats %}display:none{% endif %}">
+                <label>Custom Format <small style="color:var(--gray-500);">(Python strftime)</small></label>
+                <input type="text" name="custom_date_format" class="form-control" id="custom_date_input"
+                    value="{% if date_format not in date_formats %}{{ date_format }}{% endif %}"
+                    placeholder="%d/%m/%Y" oninput="updatePreview('custom')">
+            </div>
+            <button type="submit" class="btn btn-primary">Update</button>
+        </form>
+        <p style="margin-top:12px; color:var(--gray-500); font-size:0.875rem;">
+            Preview: <strong id="date_preview">{{ "2026-01-15" | format_date }}</strong>
+            &nbsp;·&nbsp; Dates are stored as YYYY-MM-DD internally.
+        </p>
+    </div>
+</div>
+
+<script>
+// Map of format label → JS format tokens
+const FORMAT_MAP = {
+    'YYYY-MM-DD':  { y:'full', m:'num2', d:'num2', sep:'-', order:'ymd' },
+    'DD/MM/YYYY':  { y:'full', m:'num2', d:'num2', sep:'/', order:'dmy' },
+    'MM/DD/YYYY':  { y:'full', m:'num2', d:'num2', sep:'/', order:'mdy' },
+    'YYYY-DD-MM':  { y:'full', m:'num2', d:'num2', sep:'-', order:'ydm' },
+    'DD-MM-YYYY':  { y:'full', m:'num2', d:'num2', sep:'-', order:'dmy' },
+    'MM-DD-YYYY':  { y:'full', m:'num2', d:'num2', sep:'-', order:'mdy' },
+    'DD/MM/YY':    { y:'short', m:'num2', d:'num2', sep:'/', order:'dmy' },
+    'DD-MM-YY':    { y:'short', m:'num2', d:'num2', sep:'-', order:'dmy' },
+    'MM/DD/YY':    { y:'short', m:'num2', d:'num2', sep:'/', order:'mdy' },
+    'MM-DD-YY':    { y:'short', m:'num2', d:'num2', sep:'-', order:'mdy' },
+    'DD/MMM/YY':   { y:'short', m:'abbr', d:'num2', sep:'/', order:'dmy' },
+    'DD-MMM-YY':   { y:'short', m:'abbr', d:'num2', sep:'-', order:'dmy' },
+    'DD/MMM/YYYY': { y:'full', m:'abbr', d:'num2', sep:'/', order:'dmy' },
+    'DD-MMM-YYYY': { y:'full', m:'abbr', d:'num2', sep:'-', order:'dmy' },
+};
+const MONTHS_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const SAMPLE = new Date(2026, 0, 15); // 2026-01-15
+
+function formatSample(fmt) {
+    const f = FORMAT_MAP[fmt];
+    if (!f) return null;
+    const y = f.y === 'full' ? '2026' : '26';
+    const m = f.m === 'abbr' ? MONTHS_ABBR[SAMPLE.getMonth()] : String(SAMPLE.getMonth()+1).padStart(2,'0');
+    const d = String(SAMPLE.getDate()).padStart(2,'0');
+    const parts = { y, m, d };
+    const order = f.order.split('').map(c => parts[c]);
+    return order.join(f.sep);
+}
+
+function updatePreview(val) {
+    const el = document.getElementById('date_preview');
+    if (val === 'custom') {
+        const custom = document.getElementById('custom_date_input').value.trim();
+        el.textContent = custom ? '(save to preview)' : '—';
+    } else {
+        el.textContent = formatSample(val) || '—';
+    }
+}
+
+function toggleCustomFormat(val) {
+    document.getElementById('custom_format_group').style.display = val === 'custom' ? 'block' : 'none';
+}
+</script>
+
+<div class="card" id="import-section" style="margin-top:16px;">
+    <div class="card-header"><h3>Import Transactions</h3></div>
+    <div class="card-body">
+        <form method="post" action="{{ url_for('import_data') }}" enctype="multipart/form-data">
+            {{ import_form.hidden_tag() }}
+            <input type="hidden" name="import_type" value="csv">
+            <div class="form-grid">
+                <div class="form-group full-width">
+                    <label>CSV File *</label>
+                    <input type="file" name="file" accept=".csv" required>
+                    <small style="color:var(--gray-500);">Format: date, description, amount, category, notes</small>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-success">Import CSV</button>
+                <a href="{{ url_for('download_csv_template') }}" class="btn btn-outline">⬇ Download CSV Template</a>
+            </div>
+        </form>
+        <div style="margin-top:20px; padding:16px; background:var(--gray-100); border-radius:8px;">
+            <strong style="color:var(--gray-700); display:block; margin-bottom:8px;">CSV Format Example:</strong>
+            <pre style="background:var(--dark); color:#98f989; padding:14px; border-radius:6px; overflow-x:auto; font-size:0.8rem;">date,description,amount,category,currency,exchange_rate,notes
+2026-01-01,Revenue 1,100000,Revenue 1,MMK,1,January sales
+2026-01-05,Salary,50000,Salary,MMK,1,Staff payment</pre>
+        </div>
+    </div>
+</div>
+
+<!-- ── TAB: Audit Log ── -->
+{% elif active_tab == 'audit' %}
+{% if audit_logs %}
+<div class="card">
+    <div class="card-header"><h3>Audit Log</h3></div>
+    <div class="card-body" style="padding:0;">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr><th>Time</th><th>Action</th><th class="hide-mobile">Table</th><th class="hide-mobile">Record</th><th>User</th><th class="hide-mobile">IP</th></tr>
+                </thead>
+                <tbody>
+                    {% for log in audit_logs %}
+                    <tr>
+                        <td><small>{{ log.created_at }}</small></td>
+                        <td><span class="badge badge-{% if log.action in ['CREATE','BULK_CREATE'] %}income{% elif log.action == 'DELETE' %}expense{% else %}primary{% endif %}">{{ log.action }}</span></td>
+                        <td class="hide-mobile">{{ log.table_name }}</td>
+                        <td class="hide-mobile">{{ log.record_id or '-' }}</td>
+                        <td>{{ log.username }}</td>
+                        <td class="hide-mobile"><small>{{ log.ip_address or '-' }}</small></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card"><div class="card-body"><div class="empty-state"><p>No audit logs yet</p></div></div></div>
+{% endif %}
+
+<!-- ── TAB: Backup ── -->
+{% elif active_tab == 'backup' and is_admin %}
+<div class="card">
+    <div class="card-header"><h3>Backup Data</h3></div>
+    <div class="card-body">
+        <p style="color:var(--gray-600); margin-bottom:20px;">
+            Download a full backup as a ZIP file containing the database and CSV exports of all transactions and categories.
+        </p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+            <a href="{{ url_for('backup_download') }}" class="btn btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                Download Backup (ZIP)
+            </a>
+        </div>
+        <div style="margin-top:20px; padding:16px; background:var(--gray-100); border-radius:8px; font-size:0.875rem; color:var(--gray-600);">
+            ZIP contents —
+            <ul style="margin:8px 0 0 16px; line-height:1.8;">
+                <li><strong>lothone.db</strong> — Full database file</li>
+                <li><strong>transactions.csv</strong> — Transactions data</li>
+                <li><strong>categories.csv</strong> — Categories data</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+    <div class="card-header"><h3>Restore Database</h3></div>
+    <div class="card-body">
+        <p style="color:var(--gray-600); margin-bottom:16px;">
+            Upload a <strong>.db</strong> file to restore the database. Current data will be replaced.
+        </p>
+        <div style="padding:12px 16px; background:#fce8e6; border-radius:8px; margin-bottom:20px; font-size:0.875rem; color:#d93025;">
+            <strong>Warning:</strong> This will overwrite all current data. Make sure to download a backup first.
+        </div>
+        <form method="POST" action="{{ url_for('backup_restore') }}" enctype="multipart/form-data"
+              onsubmit="return confirm('Are you sure? This will replace all current data with the uploaded database.')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group" style="margin-bottom:16px;">
+                <label>Database File (.db)</label>
+                <input type="file" name="db_file" accept=".db" required>
+            </div>
+            <button type="submit" class="btn" style="background:#d93025; color:white; border:none; padding:10px 24px; border-radius:8px; font-weight:600; cursor:pointer;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle; margin-right:6px;">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                Restore Database
+            </button>
+        </form>
+    </div>
+</div>
+
+{% endif %}
+
+<!-- MODAL: Add Currency -->
+<div id="addCurrencyModal" class="modal-backdrop" onclick="closeOnBackdrop(event, 'addCurrencyModal')">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Add Currency</h3>
+            <button class="modal-close" onclick="closeModal('addCurrencyModal')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+        <form method="POST" action="{{ url_for('add_currency') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Code <span style="color:var(--danger)">*</span></label>
+                        <input type="text" name="code" class="form-control" placeholder="e.g. USD" maxlength="5" required style="text-transform:uppercase;">
+                    </div>
+                    <div class="form-group">
+                        <label>Name <span style="color:var(--danger)">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. US Dollar" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Symbol <span style="color:var(--danger)">*</span></label>
+                        <input type="text" name="symbol" class="form-control" placeholder="e.g. $" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Decimal Places</label>
+                        <input type="number" name="decimal_places" class="form-control" min="0" max="8" value="2">
+                    </div>
+                    <div class="form-group full-width" style="display:flex; align-items:center; gap:10px;">
+                        <input type="checkbox" name="is_active" value="1" checked id="currencyActive" style="width:18px; height:18px; cursor:pointer;">
+                        <label for="currencyActive" style="margin:0; cursor:pointer;">Active</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('addCurrencyModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Add Currency</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: Add Exchange Rate -->
+<div id="addRateModal" class="modal-backdrop" onclick="closeOnBackdrop(event, 'addRateModal')">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Add Exchange Rate</h3>
+            <button class="modal-close" onclick="closeModal('addRateModal')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+        <form method="POST" action="{{ url_for('settings') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="add_exchange_rate" value="1">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>From Currency <span style="color:var(--danger)">*</span></label>
+                        <select name="from_currency" class="form-control" required>
+                            <option value="">Select...</option>
+                            {% for c in currencies %}
+                            <option value="{{ c.code }}">{{ c.code }} - {{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>To Currency <span style="color:var(--danger)">*</span></label>
+                        <select name="to_currency" class="form-control" required>
+                            <option value="">Select...</option>
+                            {% for c in currencies %}
+                            <option value="{{ c.code }}">{{ c.code }} - {{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Rate <span style="color:var(--danger)">*</span></label>
+                        <input type="number" name="rate" class="form-control" step="0.0001" min="0.0001" placeholder="e.g. 3650" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Effective Date <span style="color:var(--danger)">*</span></label>
+                        <input type="date" name="effective_date" class="form-control" id="addRateDate" required>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('addRateModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Add Rate</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: Edit Exchange Rate -->
+<div id="editRateModal" class="modal-backdrop" onclick="closeOnBackdrop(event, 'editRateModal')">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Edit Exchange Rate</h3>
+            <button class="modal-close" onclick="closeModal('editRateModal')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+        <form method="POST" action="{{ url_for('settings') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="edit_exchange_rate" value="1">
+            <input type="hidden" name="rate_id" id="editRateId">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>From Currency</label>
+                        <select name="from_currency" id="editFromCurrency" class="form-control">
+                            {% for c in currencies %}
+                            <option value="{{ c.code }}">{{ c.code }} - {{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>To Currency</label>
+                        <select name="to_currency" id="editToCurrency" class="form-control" onchange="updateEditRateStep()">
+                            {% for c in currencies %}
+                            <option value="{{ c.code }}">{{ c.code }} - {{ c.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Rate</label>
+                        <input type="number" name="rate" id="editRate" class="form-control" step="0.01" min="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Effective Date</label>
+                        <input type="date" name="effective_date" id="editEffectiveDate" class="form-control" required>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('editRateModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: Add Category -->
+<div id="addCategoryModal" class="modal-backdrop" onclick="closeOnBackdrop(event, 'addCategoryModal')">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Add Category</h3>
+            <button class="modal-close" onclick="closeModal('addCategoryModal')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+        <form method="POST" action="{{ url_for('add_category') }}">
+            {{ category_form.hidden_tag() }}
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Name <span style="color:var(--danger)">*</span></label>
+                    {{ category_form.name(class="form-control", placeholder="Category name") }}
+                </div>
+                <div class="form-group">
+                    <label>Type <span style="color:var(--danger)">*</span></label>
+                    {{ category_form.type(class="form-control") }}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('addCategoryModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Add Category</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openModal(id) {
+    document.getElementById(id).style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+    document.getElementById(id).style.display = 'none';
+    document.body.style.overflow = '';
+}
+function closeOnBackdrop(e, id) {
+    if (e.target === document.getElementById(id)) closeModal(id);
+}
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') ['addCurrencyModal','addRateModal','editRateModal','addCategoryModal'].forEach(closeModal);
+});
+
+const currencyDecimals = {};
+fetch('/api/currency-decimals')
+    .then(r => r.json())
+    .then(data => {
+        Object.assign(currencyDecimals, data);
+        document.querySelectorAll('.rate-cell').forEach(cell => {
+            const dp = data[cell.dataset.currency] ?? 2;
+            cell.textContent = parseFloat(cell.dataset.rate).toLocaleString(undefined, {
+                minimumFractionDigits: dp, maximumFractionDigits: dp
+            });
+        });
+    });
+
+function updateEditRateStep() {
+    const dp = currencyDecimals[document.getElementById('editToCurrency').value] ?? 2;
+    const inp = document.getElementById('editRate');
+    inp.step = dp === 0 ? '1' : (1 / Math.pow(10, dp)).toFixed(dp);
+}
+
+function openEditRate(id, from, to, rate, date) {
+    document.getElementById('editRateId').value = id;
+    document.getElementById('editFromCurrency').value = from;
+    document.getElementById('editToCurrency').value = to;
+    document.getElementById('editRate').value = rate;
+    document.getElementById('editEffectiveDate').value = date;
+    updateEditRateStep();
+    openModal('editRateModal');
+}
+
+const addRateDateEl = document.getElementById('addRateDate');
+if (addRateDateEl) addRateDateEl.value = new Date().toISOString().split('T')[0];
+
+// Import tabs
+function showImportTab(tab, btn) {
+    document.getElementById('csv-tab').style.display = tab === 'csv' ? 'block' : 'none';
+    document.getElementById('manual-tab').style.display = tab === 'manual' ? 'block' : 'none';
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+
+function addImportEntry() {
+    const container = document.getElementById('manual-entries');
+    const entry = document.querySelector('.manual-entry').cloneNode(true);
+    entry.querySelectorAll('input[type=text], input[type=number]').forEach(i => i.value = '');
+    entry.querySelector('input[type=date]').value = '{{ import_today }}';
+    container.appendChild(entry);
+}
+
+function removeImportEntry() {
+    const entries = document.querySelectorAll('.manual-entry');
+    if (entries.length > 1) entries[entries.length - 1].remove();
+}
+</script>
+{% endblock %}

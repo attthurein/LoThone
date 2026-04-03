@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - LoThone{% endblock %}
+{% block page_title %}Profit & Loss Reports{% endblock %}
+
+{% block content %}
+
+{# ── Summary KPI Cards ── #}
+{% if display_start or display_end %}
+<div class="date-range-banner">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Showing data from
+    <strong>{{ display_start | format_date if display_start else '—' }}</strong>
+    to
+    <strong>{{ display_end | format_date if display_end else '—' }}</strong>
+    {% if not request.args.get('start_date') and not request.args.get('end_date') %}
+    <span class="date-range-auto">(all time)</span>
+    {% endif %}
+</div>
+{% endif %}
+<div class="stat-cards">
+    <div class="stat-card income">
+        <div class="stat-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        </div>
+        <div class="stat-info">
+            <h3>Total Income</h3>
+            <p class="amount">{{ "{:,.0f}".format(total_income) }} {{ base_currency }}</p>
+        </div>
+    </div>
+    <div class="stat-card expense">
+        <div class="stat-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+        </div>
+        <div class="stat-info">
+            <h3>Total Expenses</h3>
+            <p class="amount">{{ "{:,.0f}".format(total_expense) }} {{ base_currency }}</p>
+        </div>
+    </div>
+    <div class="stat-card {% if gross_profit >= 0 %}profit{% else %}loss{% endif %}">
+        <div class="stat-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div class="stat-info">
+            <h3>Net {{ 'Profit' if gross_profit >= 0 else 'Loss' }}</h3>
+            <p class="amount">{{ "{:,.0f}".format(gross_profit) }} {{ base_currency }}</p>
+        </div>
+    </div>
+    {% if total_income > 0 %}
+    <div class="stat-card neutral">
+        <div class="stat-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <div class="stat-info">
+            <h3>Profit Margin</h3>
+            <p class="amount">{{ "{:.1f}".format((gross_profit / total_income) * 100) }}%</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{# ── Filter Bar ── #}
+<div class="card">
+    <div class="card-header">
+        <h3>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Filter & Export
+        </h3>
+        <div class="preset-pills">
+            {% for preset in presets %}
+            <a href="{{ url_for('reports', start_date=preset.start, end_date=preset.end) }}" class="pill">{{ preset.label }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="GET" class="filter-bar">
+            <div class="form-group">
+                <label>Category</label>
+                <select name="category_id">
+                    <option value="">All Categories</option>
+                    {% for cat in form.category_id.choices[1:] %}
+                    <option value="{{ cat[0] }}" {% if request.args.get('category_id')|int == cat[0] %}selected{% endif %}>{{ cat[1] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Start Date</label>
+                <input type="date" name="start_date" value="{{ request.args.get('start_date', '') }}">
+            </div>
+            <div class="form-group">
+                <label>End Date</label>
+                <input type="date" name="end_date" value="{{ request.args.get('end_date', '') }}">
+            </div>
+            <div class="form-group">
+                <label>Export As</label>
+                <select name="export_format">
+                    <option value="">View Only</option>
+                    <option value="csv">CSV</option>
+                    <option value="excel">Excel</option>
+                    <option value="pdf">PDF</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a href="{{ url_for('reports') }}" class="btn btn-outline">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{# ── Charts Row ── #}
+{% if monthly_data and monthly_data|length > 0 %}
+<div class="report-charts-row">
+    <div class="card chart-card">
+        <div class="card-header"><h3>Monthly Income vs Expenses</h3></div>
+        <div class="card-body">
+            <canvas id="monthlyChart" height="260"></canvas>
+        </div>
+    </div>
+    <div class="card chart-card">
+        <div class="card-header"><h3>Expense Breakdown</h3></div>
+        <div class="card-body">
+            <canvas id="categoryChart" height="260"></canvas>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{# ── Monthly P&L Table ── #}
+<div class="card">
+    <div class="card-header">
+        <h3>Monthly P&L</h3>
+        {% if monthly_data %}
+        <span class="badge-count">{{ monthly_data|length }} months</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        {% if monthly_data and monthly_data|length > 0 %}
+        <div class="table-container">
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th class="text-right">Income</th>
+                        <th class="text-right">Expenses</th>
+                        <th class="text-right">Net</th>
+                        <th>Trend</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set max_expense = monthly_data | map(attribute='expense') | map('float') | max %}
+                    {% for m in monthly_data %}
+                    {% set net = (m.income | float) - (m.expense | float) %}
+                    {% set expense_pct = ((m.expense | float) / max_expense * 100) if max_expense > 0 else 0 %}
+                    <tr>
+                        <td><span class="month-label">{{ m.month }}</span></td>
+                        <td class="text-right amount-income">{{ "{:,.0f}".format(m.income | float) }}</td>
+                        <td class="text-right amount-expense">{{ "{:,.0f}".format(m.expense | float) }}</td>
+                        <td class="text-right">
+                            <span class="net-badge {% if net >= 0 %}net-positive{% else %}net-negative{% endif %}">
+                                {{ "{:,.0f}".format(net) }}
+                            </span>
+                        </td>
+                        <td class="trend-cell">
+                            <div class="mini-bar">
+                                <div class="mini-bar-fill {% if net >= 0 %}bar-income{% else %}bar-expense{% endif %}" style="width: {{ [expense_pct, 100] | min }}%"></div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-total">
+                        <td>Total</td>
+                        <td class="text-right amount-income">{{ "{:,.0f}".format(total_income) }}</td>
+                        <td class="text-right amount-expense">{{ "{:,.0f}".format(total_expense) }}</td>
+                        <td class="text-right">
+                            <span class="net-badge {% if gross_profit >= 0 %}net-positive{% else %}net-negative{% endif %}">
+                                {{ "{:,.0f}".format(gross_profit) }}
+                            </span>
+                        </td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state"><p>No data available for selected period</p></div>
+        {% endif %}
+    </div>
+</div>
+
+{# ── Category Summary ── #}
+<div class="report-bottom-row">
+    <div class="card">
+        <div class="card-header"><h3>Category Breakdown</h3></div>
+        <div class="card-body">
+            {% if category_totals %}
+            {% set max_cat = category_totals | map(attribute='total') | map('float') | max %}
+            <div class="category-list">
+                {% for cat in category_totals %}
+                {% set pct = ((cat.total | float) / max_cat * 100) if max_cat > 0 else 0 %}
+                <div class="category-row">
+                    <div class="category-row-header">
+                        <span class="cat-name">{{ cat.name }}</span>
+                        <span class="badge badge-{{ cat.type }}">{{ cat.type }}</span>
+                        <span class="cat-amount amount-{{ cat.type }}">{{ "{:,.0f}".format(cat.total | float) }} {{ base_currency }}</span>
+                    </div>
+                    <div class="cat-bar-track">
+                        <div class="cat-bar-fill bar-{{ cat.type }}" style="width: {{ pct | round(1) }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state"><p>No data available</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h3>Currency Summary</h3></div>
+        <div class="card-body">
+            {% if currency_summary %}
+            <div class="table-container">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Currency</th>
+                            <th class="text-right">Total Amount</th>
+                            <th class="text-right">Transactions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for curr in currency_summary %}
+                        <tr>
+                            <td><span class="currency-chip">{{ curr.currency_code }}</span></td>
+                            <td class="text-right">{{ "{:,.2f}".format(curr.total) }}</td>
+                            <td class="text-right">
+                                <span class="tx-count">{{ curr.count }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state"><p>No data available</p></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% if monthly_data and monthly_data|length > 0 %}
+<script src="/static/chart.umd.min.js"></script>
+<script>
+(function() {
+    const months = {{ monthly_data | map(attribute='month') | list | tojson }};
+    const incomes = {{ monthly_data | map(attribute='income') | map('float') | list | tojson }};
+    const expenses = {{ monthly_data | map(attribute='expense') | map('float') | list | tojson }};
+
+    // Reverse for chronological order
+    months.reverse(); incomes.reverse(); expenses.reverse();
+
+    const chartDefaults = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 16, font: { size: 12 } } } },
+        scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+            y: { grid: { color: '#f1f3f4' }, ticks: { font: { size: 11 }, callback: v => v.toLocaleString() } }
+        }
+    };
+
+    // Monthly bar chart
+    new Chart(document.getElementById('monthlyChart'), {
+        type: 'bar',
+        data: {
+            labels: months,
+            datasets: [
+                { label: 'Income', data: incomes, backgroundColor: 'rgba(13,159,76,0.75)', borderRadius: 4 },
+                { label: 'Expenses', data: expenses, backgroundColor: 'rgba(217,48,37,0.75)', borderRadius: 4 }
+            ]
+        },
+        options: chartDefaults
+    });
+
+    // Category doughnut
+    const catLabels = {{ category_totals | map(attribute='name') | list | tojson }};
+    const catTotals = {{ category_totals | map(attribute='total') | map('float') | list | tojson }};
+    const palette = ['#1a73e8','#0d9f4c','#d93025','#f9ab00','#9c27b0','#00bcd4','#ff5722','#607d8b','#4caf50','#e91e63'];
+
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'doughnut',
+        data: {
+            labels: catLabels,
+            datasets: [{ data: catTotals, backgroundColor: palette, borderWidth: 2, borderColor: '#fff' }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: window.innerWidth < 600 ? 'bottom' : 'right',
+                    labels: { boxWidth: 12, padding: 10, font: { size: 11 } }
+                },
+                tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString()}` } }
+            }
+        }
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}
